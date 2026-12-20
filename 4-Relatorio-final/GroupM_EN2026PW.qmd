@@ -1,0 +1,347 @@
+---
+title: 'Practical work: formulate an ecological question and collect the data to answer it'
+subtitle: "Efeito da presença de cavidade, distância ao mar e diferentes praias no comprimento das conchas de lapas em pontões"
+author: "Group M: Margarida Gonçalves, Madalena Rosa and Sara Santos"
+date: "today"
+toc: true
+number-sections: true
+colorlinks: true
+format:
+  html: 
+    code-fold: true
+    html-math-method: katex
+    self-contained: true
+  pdf: 
+    geometry: 
+      - top=30mm
+      - left=20mm
+  docx: default
+editor: visual
+csl: mee.csl
+bibliography: ENrefs.bib
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, fig.width = 7, fig.height = 3.5,
+                      fig.align = "center")
+```
+
+# Introduction (3/20)
+
+*O presente trabalho tem como objetivo investigar o efeito de três fatores, a presença de cavidade, a distância ao mar e diferentes praias, no tamanho das conchas das lapas em pontões. A relevância deste tema reside na importância do tamanho da concha para a sobrevivência, competitividade e vulnerabilidade das lapas à dessecação e predação nas comunidades intertidais (Branch, 1981; Underwood, 1979; Guerra & Gaudencio, 1986; Wootton, 1992). Compreender os fatores que condicionam esta característica é essencial para interpretar padrões ecológicos e adaptativos em ambientes costeiros. Para estudar os potenciais mecanismos que influenciam o tamanho das conchas (variável de resposta), consideraram-se três variáveis explicativas. (1) A presença de cavidade, que funciona como refúgio, proporcionando proteção contra o hidrodinamismo e reduzindo o stress térmico e a dessecação e podendo modular a vulnerabilidade a predadores (Guerra & Gaudencio, 1986; Wootton, 1992). (2) A praia, que permite avaliar se as condições específicas de cada local afetam o tamanho das conchas das lapas; o tamanho de Patella spp. varia com o nível da costa e com a exposição (Guerra & Gaudencio, 1986). (3) A distância de cada lapa ao ponto de referência (lapa mais afastada do mar), que traduz o gradiente intertidal que é um determinante ecológico clássico, com variação de stress físico e de recursos ao longo do nível da costa (Branch, 1981; Underwood, 1979). Em conjunto, estas variáveis permitem captar os efeitos combinados do microclima, da proteção contra o hidrodinamismo e contra os predadores e da posição ao longo do gradiente costeiro, fatores que podem afetar o crescimento e a sobrevivência das lapas e, consequentemente, o tamanho da concha.*
+
+## The question (1/20)
+
+*Qual o efeito da presença de cavidade, distância ao mar e diferentes praias no comprimento das conchas de lapas em pontões?*
+
+## The data (1/20)
+
+- *the data .xlsx: GroupM_EN2026PW.xlsx*
+
+- *the metadata .txt: GroupM_EN2026PW.txt*
+
+- *this report compiled as a .pdf (preferred): GroupM_EN2026PW.pdf*
+
+- *Y response (continuous): comp - Comprimento máximo da concha de cada lapa, medido em centímetros (cm).*
+
+- *X1 explanatory (binary): cav - Presença da lapa dentro (S) ou fora (N) de cavidades, considera-se cavidade uma depressão rochosa que apresente uma profundidade mínima de 3 cm e proporcione proteção contra o hidrodinamismo costeiro.*
+
+- *X2 explanatory (categorical): praia - Praia em que foram recolhidos os dados, variável com 3 níveis: Sao Pedro (Praia de São Pedro do Estoril), Conceicao (Praia Nossa Senhora da Conceição), Dragao (Praia do Dragão Vermelho).*
+
+- *X3 explanatory (continuous): dist - Distância medida em metros (m) da lapa amostrada até à linha imaginária transversal à direção do pontão correspondente à lapa mais afastada do mar utilizada como ponto de referência.*
+
+# Methods (3/20)
+
+*A amostragem foi realizada em três praias distintas: Praia de São Pedro do Estoril, Praia Nossa Senhora da Conceição e Praia do Dragão Vermelho, durante a maré baixa, nos meses de novembro e dezembro de 2026. O desenho amostral consistiu na colocação de transetos sistemáticos, com espaçamento de 50 cm entre si, ao longo de 10 m em direção ao mar, a partir do ponto de referência definido pela lapa mais afastada do mar (linha imaginária perpendicular ao pontão). Foram estabelecidos 21 transetos, incluindo a linha definida pela lapa de referência (ponto 0), em cada praia, obtendo-se 42 observações por praia (2 por transeto).Em cada transeto, selecionaram-se aleatoriamente duas lapas, utilizando números aleatórios gerados pelo ChatGPT (versão 6, OpenAI; consulta em novembro e dezembro de 2026). Para cada lapa registou-se: (1) comprimento máximo da concha, medido com craveira; (2) a presença (S) ou ausência (N) de cavidade, definiu-se cavidade como uma depressão rochosa com profundidade mínima de 3 cm, que proporciona proteção contra a ação direta das ondas; e (3) distância ao ponto de referência, medida com fita métrica. Cada lapa foi considerada uma observação independente, incluindo as do mesmo transeto, uma vez que a seleção aleatória e a distância entre indivíduos minimizam a dependência espacial.Para garantir comparabilidade entre as praias, utilizou-se o mesmo ponto de referência e selecionaram-se praias com características semelhantes na dimensão do pontão e na distribuição visualmente homogénea das cavidades ao longo da zona intertidal, de modo a minimizar enviesamentos associados à proximidade das cavidades à zona de rebentação. Todas as análises estatísticas e figuras presentes neste trabalho foram realizadas através do software R (versão 4.4.2; R Core Team, 2026).*
+
+## Read the data in (1/20)
+
+```{r}
+library(readxl)
+lapas<-read_excel("GroupM_EN2026PW.xlsx")
+str(lapas)
+```
+
+# Exploratory Data Analysis (4/20)
+
+```{r,echo=FALSE}
+lmcompdist <- lm(comp ~ dist, data = lapas)
+
+# previsões com intervalo de confiança
+novo <- data.frame(dist = seq(min(lapas$dist), max(lapas$dist), length.out = 100))
+ic <- predict(lmcompdist, newdata = novo, interval = "confidence")
+
+# gráfico base (vazio, para definir os limites incluindo a banda)
+par(mar = c(6, 4, 4, 2) + 0.1)
+plot(comp ~ dist, data = lapas, type = "n",
+     ylim = range(c(lapas$comp, ic[, "lwr"], ic[, "upr"])),
+     xlab = "Distância (m)",
+     ylab = "Comprimento (cm)",
+     main = "Comprimento máximo das conchas em função da distância ao mar")
+
+# banda sombreada
+polygon(c(novo$dist, rev(novo$dist)),
+        c(ic[, "lwr"], rev(ic[, "upr"])),
+        col = adjustcolor("blue", alpha.f = 0.2),
+        border = NA)
+
+# pontos e reta por cima
+points(lapas$dist, lapas$comp, pch = 1, col = "grey30")
+abline(lmcompdist, col = "blue", lwd = 2)
+
+# indicação nas pontas do eixo x
+mtext("(lapa mais longe do mar)", side = 1, line = 2.5, at = min(lapas$dist),
+      cex = 0.7, font = 3)
+mtext("(lapa mais perto do mar)", side = 1, line = 2.5, at = max(lapas$dist),
+      cex = 0.7, font = 3)
+
+#Legenda da imagem
+mtext("Figura 1. Comprimento máximo das conchas das lapas em função da distância ao mar.",
+      side = 1, line = 4.8, adj = 0.5, cex = 0.8)
+```
+
+*Como se observa na Figura 1, que representa um modelo linear da relação entre o comprimento das lapas e a distância ao mar, a reta ajustada é praticamente horizontal e a banda de confiança é estreita, indicando que a distância ao ponto de referência não parece influenciar o comprimento das conchas. A elevada dispersão dos pontos sugere que outros fatores podem ser mais determinantes.*
+
+```{r, echo=FALSE}
+modelo1 <- glm(comp ~ praia + dist + cav,
+               data = lapas)
+
+niveis <- levels(factor(lapas$praia))
+
+# nomes bem escritos, associados aos nomes do dataset
+nomes_bonitos <- c("Conceicao" = "Conceição",
+                   "Dragao"    = "Dragão",
+                   "Sao Pedro" = "São Pedro")
+
+# margem inferior maior para caber a legenda
+mar_original <- par(mar = c(9, 4, 4, 2) + 0.1)
+
+boxplot(lapas$comp ~ lapas$praia,
+        names = nomes_bonitos[niveis],
+        xlab = "Praias",
+        ylab = "Comprimento (cm)",
+        main = "Comprimento das conchas das lapas em cada praia",
+        col = c("aquamarine2", "lightpink1", "lightsalmon1"),
+        ylim = c(min(lapas$comp), max(lapas$comp) * 1.1))
+
+# "a" na Conceicao, "b" nas outras duas (usa o nome original do dataset)
+letras <- ifelse(niveis == "Conceicao", "a", "b")
+
+topo <- tapply(lapas$comp, lapas$praia, max)
+text(x = seq_along(niveis),
+     y = topo + 0.08 * diff(range(lapas$comp)),
+     labels = letras,
+     font = 2, cex = 1.2)
+
+# Legenda da imagem, partida em linhas
+legenda <- "Figura 2. Comprimento das lapas em cada praia amostrada. Letras diferentes (a, b) indicam diferenças estatisticamente significativas entre praias (emmeans, ajuste de Tukey, p < 0,05)."
+
+linhas <- strwrap(legenda, width = 80)
+for (i in seq_along(linhas)) {
+  mtext(linhas[i], side = 1, line = 4.5 + (i - 1) * 1.1,
+        adj = 0.5, cex = 0.8)
+}
+
+# repor a margem original
+par(mar_original)
+```
+
+*Como se observa na Figura 2, a Praia da Conceição apresenta lapas significativamente mais pequenas (letra "a") do que as Praias do Dragão e de São Pedro (letra "b"), que não diferem entre si.*
+
+Tabela 1. Resultados da ANOVA (efeito da praia, da distância ao mar e da presença de cavidade no comprimento das conchas das lapas).
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+a <- anova(modelo1, test = "F")
+knitr::kable(
+  data.frame(Termo = c("Praia", "Distância", "Cavidade"),
+             gl = a$Df[-1],
+             F = round(a$F[-1], 2),
+             p = round(a$`Pr(>F)`[-1], 3))
+)
+```
+
+*Como se observa na Tabela 1, a análise de variância (ANOVA) mostrou que a praia tem um efeito significativo no comprimento das lapas (p = 0,007), enquanto que a distância ao mar (p = 0,391) e a presença de cavidade (p = 0,101) não tiveram efeitos estatisticamente significativos. Os pressupostos da ANOVA foram verificados e cumpridos e encontram-se em anexo na Tabela 4.*
+
+Tabela 2. Médias ajustadas do comprimento das lapas por praia (com erro padrão e intervalo de confiança a 95%).
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+library(emmeans)
+em <- emmeans(modelo1, pairwise ~ praia, adjust = "tukey")
+
+medias <- as.data.frame(em$emmeans)
+medias$praia <- c("Conceicao" = "Conceição", "Dragao" = "Dragão",
+                  "Sao Pedro" = "São Pedro")[as.character(medias$praia)]
+
+knitr::kable(
+  medias[, c("praia", "emmean", "SE", "lower.CL", "upper.CL")],
+  digits = 2,
+  col.names = c("Praia", "Média (cm)", "EP", "IC 95% inf.", "IC 95% sup.")
+)
+```
+
+*Como se observa na Tabela 2, as médias ajustadas pelo modelo mostram que a Praia da Conceição (1,86 cm) apresentou lapas significativamente mais pequenas do que a Praia do Dragão (2,22 cm) e a Praia de São Pedro (2,23 cm), enquanto que as duas últimas não diferiram significamente entre si.*
+
+Tabela 3. Comparações múltiplas entre praias (ajuste de Tukey).
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+contr <- as.data.frame(em$contrasts)
+contr$contrast <- gsub("Conceicao", "Conceição", contr$contrast)
+contr$contrast <- gsub("Dragao", "Dragão", contr$contrast)
+contr$contrast <- gsub("Sao Pedro", "São Pedro", contr$contrast)
+
+knitr::kable(
+  contr[, c("contrast", "estimate", "SE", "t.ratio", "p.value")],
+  digits = c(NA, 2, 2, 2, 3),
+  col.names = c("Comparação", "Diferença", "EP", "t", "p (Tukey)")
+)
+```
+
+*Como se observa na Tabela 3, as comparações múltiplas (emmeans, ajuste de Tukey;* nível de significância p \< 0,05*) mostram que as Praias do Dragão e de São Pedro não diferiram entre si (p = 0,995), enquanto a Praia da Conceição diferiu significativamente de ambas (p = 0,038 e p = 0,030).*
+
+```{r, echo=FALSE}
+barras_erro <- function(nome_praia, titulo, cor, legenda = NULL, cor_linha = "grey30") {
+  d <- subset(lapas, praia == nome_praia)
+  
+  med <- aggregate(comp ~ dist, data = d, FUN = mean)
+  dp  <- aggregate(comp ~ dist, data = d, FUN = sd)
+  n   <- aggregate(comp ~ dist, data = d, FUN = length)
+  med$ep <- dp$comp / sqrt(n$comp)
+  
+  inf <- med$comp - med$ep
+  sup <- med$comp + med$ep
+  
+  # margem inferior maior para caber a legenda (e reposta no fim)
+  mar_original <- par(mar = c(7, 4, 4, 2) + 0.1)
+  on.exit(par(mar_original))
+  
+  plot(med$dist, med$comp, type = "n", xaxt = "n",
+       ylim = range(c(inf, sup)),
+       xlab = "Distância (m)",
+       ylab = "Comprimento médio (cm)",
+       main = titulo)
+  
+  axis(1, at = seq(0, max(med$dist), by = 1))
+  
+  # banda mais visível
+  polygon(c(med$dist, rev(med$dist)),
+          c(inf, rev(sup)),
+          col = adjustcolor(cor, alpha.f = 0.5),
+          border = NA)
+  
+  # barras de erro mais finas
+  arrows(med$dist, inf, med$dist, sup,
+         angle = 90, code = 3, length = 0.04, lwd = 1, col = cor_linha)
+  
+  # linha fina e pontos mais pequenos
+  lines(med$dist, med$comp, col = cor_linha, lwd = 1.5)
+  points(med$dist, med$comp, pch = 19, col = cor_linha, cex = 0.9)
+  
+  # indicação nas pontas do eixo x
+  mtext("(lapa mais longe do mar)", side = 1, line = 2.5, at = min(med$dist),
+        cex = 0.7, font = 3)
+  mtext("(lapa mais perto do mar)", side = 1, line = 2.5, at = max(med$dist),
+        cex = 0.7, font = 3)
+  
+  # legenda da figura
+  if (!is.null(legenda)) {
+    mtext(legenda, side = 1, line = 5, adj = 0.5, cex = 0.7)
+  }
+}
+
+barras_erro("Sao Pedro",
+            "Comprimento das conchas das lapas em São Pedro",
+            "lightsalmon1",
+            legenda = "Figura 3: Comprimento médio das lapas (± erro padrão) em função da distância ao mar na praia de São Pedro.")
+```
+
+*Como se observa na Figura 3, o comprimento médio das lapas na Praia de São Pedro oscila entre \~1,5 cm e \~2,8 cm ao longo dos 10 m amostrados, sem tendência linear clara. A ausência de padrão sugere que, nesta praia, a posição no gradiente intertidal não condiciona de forma consistente o tamanho das conchas.*
+
+```{r, echo=FALSE}
+barras_erro("Dragao",
+            "Comprimento das conchas das lapas no Dragão",
+            "lightpink1",
+            legenda = "Figura 4: Comprimento médio das lapas (± erro padrão) em função da distância ao mar na praia do Dragão.")
+```
+
+*De forma semelhante, na Figura 4, o comprimento médio das lapas na Praia do Dragão varia entre, aproximadamente,1,0 cm (junto ao ponto de referência e no extremo oposto) e, aproximadamente, 3,1 cm (aos 5 m), evidenciando elevada heterogeneidade local sem gradiente direcional evidente. As barras de erro refletem grande dispersão, reforçando que a distância ao mar tem um poder explicativo reduzido.*
+
+# Discussion (4/20)
+
+*O padrão mais claro neste estudo foi a diferença entre praias: a Praia da Conceição apresentou lapas significativamente mais pequenas (média ajustada = 1,86 cm) do que as Praias do Dragão (2,22 cm) e de São Pedro (2,23 cm), que não diferiram entre si (p = 0,995). Não seriam esperadas diferenças significativas entre as praias por se ter escolhido praias morfologicamente semelhantes e próximas geograficamente.  Contudo a morfologia das rochas diferia, a Conceição apresentava cavidades menores e em menor quantidade, o que pode explicar as diferenças encontradas. Isto é consistente com a variação de tamanho de Patella spp. com o nível da costa e a exposição (Guerra & Gaudencio, 1986). O efeito da cavidade foi estatisticamente não significativo (p = 0,101), embora a análise exploratória (Figura 5, em anexo) sugira uma associação com lapas maiores. As cavidades reduzem o stress térmico e a dessecação (Guerra & Gaudencio, 1986), mas a seleção de microhabitats e a cripsia podem modular a vulnerabilidade a predadores e à competição (Wootton, 1992), explicando porque o efeito não foi mais pronunciado. A ausência de relação com a distância ao mar (p = 0,391) é contraintuitiva, uma vez que se esperaria variação da exposição e dos recursos ao longo do gradiente (Branch, 1981; Underwood, 1979). Uma possível explicação é a área amostrada (10 m) não ser suficiente para captar essa variação ou o hidrodinamismo não ser relevante nestes pontões. O tamanho das conchas parece assim condicionado por fatores locais não medidos, e não pela posição no gradiente ou pela presença de cavidade. Uma explicação alternativa para as lapas mais pequenas na Conceição é a pressão humana: a apanha de lapas remove preferencialmente os indivíduos maiores, reduzindo o tamanho médio. Embora não quantificada, a possibilidade de diferenças no esforço de apanha entre praias não pode ser excluída.* 
+
+## Answering the question (1/20)
+
+*Os dados permitiram responder parcialmente à questão inicial. O local de amostragem foi o único fator com efeito significativo para o comprimento das conchas das lapas (p = 0,007), enquanto que os fatores distância ao mar (p = 0,391) e presença de cavidade (p = 0,101) não tiveram efeitos estatisticamente significativos. A praia da Conceição apresentou lapas mais pequenas do que as restantes praias, o que sugere que as condições locais, como a morfologia das rochas, a exposição ou a pressão humana, condicionam significativamente o tamanho das conchas, evidenciado pela variação do tamanho de Patella spp. com a exposição e o nível da costa (Guerra & Gaudencio, 1986). A ausência de efeito da distância, contrária ao gradiente intertidal esperado (Branch, 1981; Underwood, 1979), pode dever-se à reduzida amplitude amostrada (10 m). Embora a cavidade não tenha sido estatisticamente significativa, existe uma tendência para lapas maiores (Figura 5, em anexo), que deve ser testada com maior poder estatístico. Concluiu-se que o tamanho das conchas das lapas nestes pontões está fortemente associado ao local e não à posição no gradiente intertidal e à presença de cavidade.*
+
+## If repeating the work (1/20)
+
+*Se o trabalho fosse repetido, aumentar-se-ia o número de observações para ganhar maior poder estatístico com o objetivo de detetar efeitos de menor magnitude, como o da presença de cavidade, e medir-se-iam variáveis em falta, como alimento, exposição e pressão humana. A amostragem abrangeria várias épocas do ano, registaria os juvenis à parte e identificaria as espécies de lapas. Seria ainda testada ou modelada, com efeitos aleatórios, a independência entre lapas do mesmo transeto, usado um gerador de números aleatórios válido (e não o ChatGPT) e reconsiderado o limiar de 3 cm para definir cavidade. Por fim, a troca da Praia das Avencas por São Pedro, apesar de feita em pouco tempo, não permite excluir totalmente efeitos da substituição. Ficam em aberto questões sobre a morfologia das cavidades, a orientação das praias e as pressões humanas.*
+
+# Data collection
+
+::: {layout="[[1,1,1],[-0.5,1,1,-0.5]]" layout-valign="center"}
+![](Foto1.jpeg)
+
+![](Foto3.jpeg)
+
+![](Foto4.jpeg)
+
+![](Foto5.jpeg)
+
+![](Foto2.jpeg)
+:::
+
+Figura 6. Registo fotográfico da amostragem nas diferentes praias, mostrando a colocação dos transetos e a medição das lapas no campo.
+
+# References (1/20)
+
+*Branch, G. M. (1981). The biology of limpets: physical factors, energy flow, and ecological interactions. Oceanography and Marine Biology: An Annual Review.*
+
+*Underwood, A. J. (1979). The ecology of intertidal gastropods. In Advances in marine biology (Vol. 16, pp. 111-210). Academic Press.*
+
+*Guerra, M. T., & Gaudencio, M. J. (1986). Aspects of the ecology of Patella spp. on the Portuguese coast. Hydrobiologia, 142(1), 57-69.*
+
+*Wootton, J. T. (1992). Indirect effects, prey susceptibility, and habitat selection: impacts of birds on limpets and algae. Ecology, 73(3), 981-991.*
+
+# Anexo
+
+```{r, echo=FALSE}
+mar_original <- par(mar = c(7, 4, 4, 2) + 0.1)
+
+boxplot(comp ~ cav, data = lapas,
+        xlab = "Presença de Cavidade",
+        ylab = "Comprimento (cm)",
+        col = c("skyblue2", "springgreen3"),
+        main = "Comprimento vs Presença de Cavidade")
+
+legend("bottomright", legend = c("N - Fora", "S - Dentro"),
+       fill = c("skyblue2", "springgreen3"), bty = "n", cex = 0.6)
+
+# legenda da figura
+mtext("Figura 5. Comprimento máximo das conchas das lapas dentro (S) e fora (N) de cavidades.",
+      side = 1, line = 5, adj = 0.5, cex = 0.8)
+
+par(mar_original)
+```
+
+Como se observa na Figura 5, as lapas dentro de cavidades (S) apresentam comprimento mediano superior ao das lapas fora de cavidades (N), com a caixa de S deslocada para valores mais elevados. Apesar desta tendência, as distribuições sobrepõem-se amplamente, sugerindo que o efeito da cavidade é fraco.
+
+Tabela 4. Resultados dos testes de verificação dos pressupostos da ANOVA.
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+sw <- shapiro.test(residuals(modelo1))
+bt <- bartlett.test(comp ~ praia, data = lapas)
+
+knitr::kable(
+  data.frame(
+    Teste = c("Shapiro-Wilk (normalidade dos resíduos)",
+              "Bartlett (homogeneidade de variâncias)"),
+    Estatística = c(paste0("W = ", round(sw$statistic, 3)),
+                    paste0("K² = ", round(bt$statistic, 2))),
+    gl = c("-", as.character(bt$parameter)),
+    p = c(round(sw$p.value, 3), round(bt$p.value, 3))
+  )
+)
+```
+
+Como se observa na Tabela 4, os pressupostos da ANOVA foram cumpridos: os resíduos apresentaram distribuição normal (Shapiro-Wilk: p = 0,792) e as variâncias eram homogéneas entre praias (Bartlett: p = 0,434).

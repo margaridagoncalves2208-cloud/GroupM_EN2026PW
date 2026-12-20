@@ -1,0 +1,13 @@
+Fatores abióticos que influenciam o comprimento das lapas em pontões
+Que fatores abióticos influenciam o comprimento das lapas em pontões?
+Margarida Gonçalves 64714, Madalena Rosa 61959, Sara Santos 61552
+Praia de São Pedro do Estoril, Praia Nossa Senhora da Conceição, Praia do Dragão Vermelho
+14/11/2026, 24/10/2026, 01/11/2026
+ID, praia, dist, cav, comp
+Identificador único atribuído a cada lapa amostrada, permitindo a identificação individual de cada registo
+Praia em que foram recolhidos os dados: Sao Pedro - Praia de São Pedro do Estoril; Conceicao - Praia Nossa Senhora da Conceição; Dragao - Praia do Dragão Vermelho; variável explicativa categórica
+Distância da lapa medida até à linha imaginária correspondente à lapa mais afastada do mar utilizada como ponto de referência (em metros); variável explicativa contínua
+Presença das lapas dentro (S) ou fora de cavidades (N), considera-se uma cavidade que apresente uma profundidade mínima de 3 cm e proporcione proteção contra a ação direta das ondas; variável explicativa binária
+Comprimento da lapa amostrada (em centímetros); variável de resposta
+126
+
