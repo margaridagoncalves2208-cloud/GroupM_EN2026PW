@@ -1,12 +1,12 @@
 # GroupM_EN2026PW
 
 ## Questão de Estudo
-Que fatores abióticos influenciam o comprimento das lapas em pontões?
+Qual o efeito da presença de cavidade, distância ao mar e diferentes praias no comprimento das conchas de lapas em pontões?
 
 ## Descrição
 Este repositório foi criado no âmbito da disciplina de Ecologia Numérica e destina-se a armazenar todo o material do trabalho prático (desde os dados recolhidos no campo até aos ficheiros pedidos pelo Professor). 
 
-O nosso trabalho tem como objetivo explorar a seguinte questão: **Que fatores abióticos influenciam o comprimento das lapas em pontões?**
+O nosso trabalho tem como objetivo explorar a seguinte questão: **Qual o efeito da presença de cavidade, distância ao mar e diferentes praias no comprimento das conchas de lapas em pontões?**
 
 Para tal, recolhemos dados em três praias distintas (variável explicativa categórica): Praia das Avencas (Parede), Praia da Conceição (Cascais) e Praia do Dragão (Costa da Caparica).
 
