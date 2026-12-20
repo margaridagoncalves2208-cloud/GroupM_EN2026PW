@@ -1,0 +1,177 @@
+---
+title: "GroupM_EN2026PW_Análise exploratória"
+author: "Margarida Gonçalves(64714), Madalena Rosa(61959), Sara Santos(61552)"
+format: html
+editor: visual
+---
+
+## Análise exploratória dos dados recolhidos
+
+O nosso trabalho tem como objetivo explorar a seguinte questão: **Que fatores abióticos influenciam o comprimento das lapas em pontões?**
+
+Para tal, recolhemos dados em três praias distintas (variável explicativa categórica): Praia das Avencas (Parede), Praia da Conceição (Cascais) e Praia do Dragão (Costa da Caparica).
+
+Em cada praia, registámos três variáveis: a distância das lapas ao mar¹ (variável explicativa contínua), a presença ou ausência de cavidade² (variável explicativa binária) e o comprimento da lapa (variável de resposta).
+
+¹Para garantir a comparabilidade das medições entre as diferentes praias, definimos como ponto 0 uma linha imaginária perpendicular ao pontão, localizada na primeira lapa mais distante do mar. A partir desta referência, estabelecemos transetos de 50 em 50 cm até aos 10 metros. Em cada transeto, selecionámos aleatoriamente duas lapas, utilizando números gerados pelo ChatGPT (de 1 a 10). No total, obtivemos 42 amostras por praia, assumindo cada lapa (incluindo as do mesmo transeto) como uma observação independente.
+
+²Considerou-se que uma lapa se encontrava dentro de uma cavidade quando esta apresentava uma profundidade mínima de 3 cm e proporcionava proteção contra a ação direta das ondas.
+
+### A análise exploratória inicial:
+
+```{r}
+lapas<-read.csv("GroupM_EN2026PW.csv")
+```
+
+```{r}
+str(lapas)
+```
+
+```{r}
+summary(lapas)
+```
+
+```{r}
+hist(lapas$comp,
+     xlab="Comprimento (cm)",
+     ylab="Frequência",
+     main="Histograma do comprimento das lapas",
+     col="lightblue")
+```
+
+O histograma representa a distribuição de frequências do comprimento das lapas. Como expectável numa população natural, as classes centrais (entre 1,5 cm e 2,5 cm) concentram a maioria das observações, enquanto os valores extremos são menos frequentes. No entanto, observa-se um ligeiro aumento de frequência nas classes de menor dimensão (0,5 a 1,5 cm), indicando uma possível presença significativa de indivíduos juvenis na amostra.
+
+**Relacionar o comprimento das lapas com a distância ao mar:**
+
+```{r}
+plot(comp~dist,data=lapas,
+     xlab="Distância (m)",
+     ylab="Comprimento (cm)",
+     main="Comprimento das lapas em função da distância ao mar")
+lmcompdist<-lm(comp~dist,data=lapas)
+abline(lmcompdist,
+       col = "darkblue",
+       lwd = 2)
+```
+
+```{r}
+mean(lapas$comp)
+```
+
+```{r}
+median(lapas$comp)
+```
+
+Contrariamente à nossa expectativa inicial de que as lapas seriam maiores junto ao mar, os dados não revelam essa tendência. O modelo linear ajustado é praticamente horizontal, situando-se num valor próximo da média global da amostra (\~2,1 cm), independentemente da distância. Além disso, a elevada dispersão dos pontos indica a ausência de uma relação clara entre a distância ao mar e o comprimento das lapas.
+
+### Mais análise para tentar perceber se os dados têm algum problema
+
+**Comparar os comprimentos das lapas em cada praia:**
+
+```{r}
+boxplot(lapas$comp~lapas$praia,
+        xlab="Praias",
+        ylab="Comprimento (cm)",
+        main="Comprimento das lapas em cada praia",
+        col=c("lightsalmon1","aquamarine2","lightpink1"))
+```
+
+```{r}
+range(lapas$comp[lapas$praia == "avencas"])
+range(lapas$comp[lapas$praia == "conceicao"])
+range(lapas$comp[lapas$praia == "dragao"])
+```
+
+A análise do comprimento das lapas por praia revela que a Praia da Conceição apresenta indivíduos globalmente mais pequenos (máximo de 2,9 cm e mediana inferior), quando comparada com as Avencas e o Dragão (máximos de 3,9 cm e 3,7 cm, respetivamente).
+
+No entanto, as Avencas e o Dragão apresentam distribuições de tamanho muito semelhantes entre si.
+
+É de notar a elevada amplitude de tamanhos em todas as praias (desde \~0,5 cm até \~4,0 cm), o que indica uma forte variabilidade intra-local. Esta dispersão sugere que fatores locais (como o micro-habitat que as cavidades entre rochas proporcionam) ou biológicos (ex: presença de juvenis e adultos, ou diferentes espécies) podem estar a sobrepor-se ao efeito da localização geográfica.
+
+**Análise da presença de cavidades:**
+
+```{r}
+boxplot(comp ~ cav, data = lapas,
+        xlab = "Presença de Cavidade",
+        ylab = "Comprimento (cm)",
+        col = c("skyblue2", "springgreen3"),
+        main = "Comprimento vs Presença de Cavidade")
+
+legend("bottomright", legend = c("N - Fora", "S - Dentro"),
+               col = c("skyblue2", "springgreen3"), pch = 16, bty = "n", cex = 0.8)
+```
+
+Como esperado, a presença de cavidade parece favorecer o crescimento das lapas, uma vez que a mediana do comprimento é superior no grupo 'S' (Dentro). Este resultado sugere que as cavidades proporcionam um microclima favorável e proteção contra a ação direta do hidrodinamismo (ondulação), permitindo que as lapas atinjam maiores dimensões.
+
+```{r}
+boxplot(comp ~ cav, data = lapas,
+        xlab = "Cavidade",
+        ylab = "Comprimento",
+        col = c("lightgray", "lightgray"))
+
+# Adicionar os pontos reais com um pequeno ruído (jitter) no eixo X
+stripchart(comp ~ cav, data = lapas, 
+           vertical = TRUE, method = "jitter", 
+           pch = 19, col = c("skyblue2", "springgreen3"), add = TRUE)
+
+legend("bottomright", legend = c("N - Fora", "S - Dentro"),
+       col = c("skyblue2", "springgreen3"), pch = 16, bty = "n", cex = 0.8)
+```
+
+Contudo, esta conclusão deve ser interpretada com cautela, uma vez que o desequilíbrio no tamanho das amostras (maior número de observações 'N' do que 'S') pode introduzir um viés nos resultados.
+
+**Comparação das cavidades em cada praia:**
+
+```{r}
+par(mfrow = c(1, 3), mar = c(4, 4, 3, 1))
+
+for (p in unique(lapas$praia)) {
+dados_praia <- subset(lapas, praia == p)
+
+boxplot(comp ~ cav, data = dados_praia,
+          main = p,                
+          xlab = "Cavidade",
+          ylab = "Comprimento (cm)",
+          col = c("skyblue2", "springgreen3"),
+          ylim = c(0, 4))          
+  
+stripchart(comp ~ cav, data = dados_praia, 
+             vertical = TRUE, method = "jitter", 
+             pch = 19, col = "darkslategray", add = TRUE)
+
+legend("bottomright", legend = c("N - Fora", "S - Dentro"),
+       col = c("skyblue2", "springgreen3"), pch = 16, bty = "n", cex = 0.8)
+}
+```
+
+A análise da distribuição do comprimento por cavidade e por praia evidencia a existência de uma elevada variabilidade intra-grupo em todas as localidades, com uma ampla dispersão de tamanhos tanto dentro como fora das cavidades. Observa-se que o efeito da cavidade não é consistente entre praias: enquanto no Dragão a presença de cavidade parece associar-se a um ligeiro aumento das dimensões, na Conceição essa tendência não é clara ou é mesmo nula. Adicionalmente, a ausência de amostras 'S' nas Avencas impossibilita a comparação nesta localidade, reforçando o desequilíbrio do delineamento experimental.
+
+**Análise do desequilíbrio do desenho experimental**
+
+```{r}
+# (Isto vai contar quantas lapas há para cada combinação de Praia e Cavidade)
+tabela_contagens <- table(lapas$cav, lapas$praia)
+
+barplot(tabela_contagens, 
+        beside = TRUE, 
+        col = c("skyblue2", "springgreen3"),
+        legend.text = c("N (Fora)", "S (Dentro)"),
+        args.legend = list(x = "topright", bty = "n", cex = 0.8),
+        main = "Desequilíbrio do desenho experimental",
+        xlab = "Praia", 
+        ylab = "Nº de Observações")
+```
+
+O gráfico mostra que o número de lapas dentro e fora de cavidades é muito diferente em cada praia. As Avencas só têm lapas fora de cavidades, a Conceição tem mais fora, e o Dragão tem mais dentro. Por isso, não podemos fazer uma comparação justa da cavidade juntando todas as praias. Para ver o efeito da cavidade, temos de olhar apenas para a Conceição e para o Dragão separadamente.
+
+### Próximos passos:
+
+Pretendemos substituir a praia das Avencas por uma praia com características semelhantes à da Conceição e do Dragão, de modo a obter um desenho experimental mais equilibrado. O objetivo é garantir que ambas as condições (presença e ausência de cavidade) estejam representadas em todas as praias, permitindo uma comparação justa do efeito da cavidade no comprimento das lapas.
+
+### Possíveis erros:
+
+- **Ausência de cavidades na Praia das Avencas:** A praia das Avencas não possui cavidades, o que impossibilitou a comparação entre os dois tipos de habitat nesta localidade.
+
+- **Método de amostragem inadequado para alta densidade:** O método aleatório (números de 1 a 10) funcionou bem na Conceição e no Dragão, mas revelou-se insuficiente nas Avencas. Devido à elevada densidade populacional nesta praia, uma grande parte das lapas ficou fora do intervalo de amostragem.
+
+- **Dificuldade na identificação de espécies:** Não foi possível distinguir com precisão as diferentes espécies de lapas em campo, o que pode introduzir ruído nos dados (já que espécies diferentes podem ter tamanhos máximos distintos).
